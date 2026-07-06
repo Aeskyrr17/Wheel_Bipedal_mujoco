@@ -1,0 +1,5 @@
+numpy>=1.23
+mujoco>=3.0
+pygame>=2.5
+scipy>=1.10
+sympy>=1.12
