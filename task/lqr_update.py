@@ -2,13 +2,16 @@
 
 状态顺序严格对应离线动力学：
     [x, dx, theta_l, dtheta_l, theta_b, dtheta_b]
+
+输入顺序严格对应整车共模等效模型：
+    [tau_w_total, tau_l_total]
+
+也就是左右轮总力矩、左右虚拟髋总力矩。控制器会在对称共模下
+再把 total 平均分给左右两侧。
 """
 
-import math
 import numpy as np
 from pathlib import Path
-
-from task.odom import Odometry
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 COEFFICIENT_FILE = PROJECT_ROOT / "config" / "lqr_poly_coefficients.npz"
@@ -19,7 +22,7 @@ MAX_FITTED_LENGTH = float(np.max(LQRKcoefficients["leg_lengths"]))
 class LQRController:
     def __init__(self, dt, wheel_radius):
         self.dt = dt
-        self.odometry = Odometry(wheel_radius)
+        self.wheel_radius = wheel_radius
 
         self.x_ref = 0.0
         self.dx_ref = 0.0
@@ -35,55 +38,10 @@ class LQRController:
         self.theta_b = 0.0
         self.dtheta_b = 0.0
 
-        self.last_theta_l = None
-
-        self.Tout = np.zeros((2, 1)) #tau_w; tau_l
+        self.Tout = np.zeros((2, 1)) # tau_w_total; tau_l_total
 
 
         self.K = np.zeros((2, 6))
-
-    def states_update(
-        self,
-        fivebar_kinematics,
-        pitch,
-        gyro_pitch,
-        wheel_position,
-        wheel_speed,
-    ):
-        """更新并返回当前六维 LQR 状态。
-
-        fivebar_kinematics 必须已经完成 resolve()，从而具有 phi 属性。
-        VMC 的 phi 从局部 x+ 轴测量。
-        """
-        self.x, self.dx = self.odometry.update(
-            wheel_position,
-            wheel_speed,
-        )
-
-        self.theta_b = pitch
-        self.dtheta_b = gyro_pitch
-        self.theta_l = fivebar_kinematics.phi - math.pi / 2.0
-#! 确认一下这里的正方向
-
-        if self.last_theta_l is None:
-            self.dtheta_l = 0.0
-        else:
-            angle_change = self.theta_l - self.last_theta_l
-            angle_change = (angle_change + math.pi) % (2.0 * math.pi) - math.pi
-            self.dtheta_l = angle_change / self.dt
-
-        self.last_theta_l = self.theta_l
-
-        state = np.array([
-            self.x,
-            self.dx,
-            self.theta_l,
-            self.dtheta_l,
-            self.theta_b,
-            self.dtheta_b,
-        ])
-
-        return state
 
     def state_error(self):
         """ """
@@ -110,3 +68,15 @@ class LQRController:
         state_error = self.state_error().reshape((6, 1))
         self.Tout = -K @ state_error
         return self.Tout.flatten()
+
+    def calculate(self, observed_state, reference_state, leg_length):
+        """使用外部整车状态计算 [tau_w_total, tau_l_total]。"""
+        observed_state = np.asarray(observed_state, dtype=float)
+        reference_state = np.asarray(reference_state, dtype=float)
+        if observed_state.shape != (6,) or reference_state.shape != (6,):
+            raise ValueError("LQR 状态和参考状态必须是长度为 6 的数组")
+
+        self.x, self.dx, self.theta_l, self.dtheta_l, self.theta_b, self.dtheta_b = observed_state
+        self.x_ref, self.dx_ref, self.theta_l_ref, self.dtheta_l_ref, self.theta_b_ref, self.dtheta_b_ref = reference_state
+        self.update_K(leg_length)
+        return self.update_lqr(self.K)

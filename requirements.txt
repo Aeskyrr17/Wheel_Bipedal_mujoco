@@ -3,3 +3,5 @@ mujoco>=3.0
 pygame>=2.5
 scipy>=1.10
 sympy>=1.12
+matplotlib>=3.7
+tornado>=6.0

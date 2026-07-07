@@ -3,11 +3,17 @@ from dataclasses import dataclass
 
 @dataclass
 class Command:
+    # 前后输入：速度命令 m/s。controller 内部会用它生成 x 位置参考。
     velocity: float = 0.0
-    yaw_rate: float = 0.0
-    leg_length: float = 0.10
+    # 普通转向：yaw 角度目标 rad。spin 模式另走 spin 标志。
+    yaw_position: float = 0.0
+    # 腿长位置目标 m。
+    leg_length: float = 0.12
     ground_detection_enabled: bool = False
     paused: bool = False
+    spin: bool = False
+    jump: bool = False
+    
 
 
 @dataclass
@@ -33,10 +39,16 @@ class MotorFeedback:
 class ImuFeedback:
     roll: float
     pitch: float
+    # yaw 是单圈角，范围通常为 [-pi, pi]；total_yaw 是连续展开角，可超过 pi。
     yaw: float
+    total_yaw: float
     gyro_roll: float
     gyro_pitch: float
     gyro_yaw: float
+    # quaternion 为 [w, x, y, z]，acceleration 为 [ax, ay, az]。
+    # 二者保持同一 IMU/MuJoCo sensor 坐标来源，供 odometry 做融合。
+    quaternion: tuple[float, float, float, float] = (1.0, 0.0, 0.0, 0.0)
+    acceleration: tuple[float, float, float] = (0.0, 0.0, 0.0)
 
 
 @dataclass

@@ -92,26 +92,62 @@ def calculate_ab(fixed_parameters, leg_parameters):
 
 
 def load_fixed_parameters(npz_path):
-    """从 robot_param_cal.py 生成的 npz 建立固定参数入口。
+    """从 robot_param_cal.py 生成的 npz 建立整车共模 LQR 参数入口。
 
-    当前单腿平面模型沿用原工程约定：单侧腿质量取全部八根腿杆
-    总质量的一半；机身质量使用完整 torso 等效质量。
-    body_com_offset 当前读取 npz 的 com_offset，后续若重新计算真实
-    髋关节到机身质心距离，只需替换该字段，不需要修改动力学代码。
+    本模型的输入是整车共模总力矩：
+        tau_w = 左右轮力矩之和
+        tau_l = 左右虚拟髋力矩之和
+
+    因此固定参数也全部使用整车等效量：
+        wheel_mass / wheel_inertia = 左右两个轮子的总和；
+        leg_mass                  = 左右两套腿部连杆的总质量；
+        body_mass / body_inertia  = 完整机身刚性总成，只计算一次；
+        body_com_offset           = 髋关节中点到机身组合质心的有符号距离。
     """
     saved = np.load(npz_path)
 
-    torso_inertia = np.asarray(saved["torso_inertia"], dtype=float)
+    required_new_fields = [
+        "wheel_mass",
+        "leg_mass",
+        "body_mass",
+        "wheel_radius",
+        "body_com_offset",
+        "wheel_inertia",
+        "body_inertia",
+        "single_wheel_mass",
+        "single_wheel_inertia",
+        "legacy_body_com_offset",
+        "legacy_torso_inertia",
+    ]
+    for name in required_new_fields:
+        if name not in saved.files:
+            raise KeyError(
+                "robot_params.npz 缺少字段 "
+                + name
+                + "，请先运行 offlinetools/robot_param_cal.py 重新生成参数"
+            )
+
+    legacy_torso_inertia = np.asarray(
+        saved["legacy_torso_inertia"],
+        dtype=float,
+    )
 
     parameters = {
         "gravity": 9.81,
         "wheel_mass": float(saved["wheel_mass"]),
-        "leg_mass": float(saved["pendulum_mass"]) / 2.0,
-        "body_mass": float(saved["torso_mass"]),
+        "leg_mass": float(saved["leg_mass"]),
+        "body_mass": float(saved["body_mass"]),
         "wheel_radius": float(saved["wheel_radius"]),
-        "body_com_offset": float(saved["com_offset"]),
+        "body_com_offset": float(saved["body_com_offset"]),
         "wheel_inertia": float(saved["wheel_inertia"]),
-        "body_inertia": float(torso_inertia[1]),
+        "body_inertia": float(saved["body_inertia"]),
+
+        # 以下字段只用于离线报告，calculate_ab() 不读取。
+        "single_wheel_mass": float(saved["single_wheel_mass"]),
+        "single_wheel_inertia": float(saved["single_wheel_inertia"]),
+        "legacy_leg_mass": float(saved["leg_mass"]) / 2.0,
+        "legacy_body_com_offset": float(saved["legacy_body_com_offset"]),
+        "legacy_body_inertia": float(legacy_torso_inertia[1]),
     }
 
     return parameters

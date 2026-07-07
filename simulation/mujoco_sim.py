@@ -24,5 +24,8 @@ class MujocoSimulation:
 
     def step(self):
         mujoco.mj_step(self.model, self.data)
+        # mj_step 后 qpos/qvel 已经积分到新状态，但 sensordata 仍可能停留在
+        # step 开始时的前向动力学结果。控制器下一周期读取的是 sensor，
+        # 因此这里显式刷新一次，避免反馈固定滞后一拍。
+        mujoco.mj_forward(self.model, self.data)
         self.viewer.sync()
-
