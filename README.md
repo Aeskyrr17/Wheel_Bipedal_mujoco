@@ -1,3 +1,18 @@
+##
+
+```bash
+python -m pip install -r requirements.txt
+```
+在offlinetools/offline_lqr_fit.py中修改lqr参数
+每次修改后运行
+```bash
+python offlinetools/offline_lqr_fit.py
+```
+数据会自动保存到.npz文件中，在lqr_update.py中自动读取
+
+在task/controller中修改其余控制器的参数
+
+
 # Wheel Bipedal New
 
 这是从原项目提取可复用模型和 LQR 参数后，重新组织的最小控制框架。
