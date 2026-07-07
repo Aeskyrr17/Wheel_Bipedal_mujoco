@@ -46,8 +46,8 @@ class RobotController:
         # 目前的最小控制器参数。这里不做调参，只保持原来的数值。
         self.left_length_pid = PID(1000, 0.0, 8.0, config.dt, 80.0)
         self.right_length_pid = PID(1000, 0.0, 8.0, config.dt, 80.0)
-        self.roll_pid = PID(0.2, 0.0, 0.01, config.dt, 1.0)
-        self.yaw_pid = PID(0.5, 0.0, 0.01, config.dt, 10)
+        self.roll_pid = PID(0.2, 0.0, 0.01, config.dt, 0.2)
+        self.yaw_pid = PID(0.5, 0.0, 0.01, config.dt, 3)
         self.phi_sync_pid = PID(5.0, 0.0, 0.01, config.dt, 1000.0)
 
         # LQR 观测状态：[x, dx, theta_l, dtheta_l, theta_b, dtheta_b]
@@ -246,10 +246,10 @@ class RobotController:
             target=0.0,
         )
         # yaw 位置角控制。target_yaw 和 total_yaw 都是连续，单位 rad。
-        yaw_error = self.target_yaw - imu_feedback.total_yaw
+        # PID 内部误差为 target - measurement，即 target_yaw - total_yaw。
         yaw_torque = self.yaw_pid.update(
-            measurement=yaw_error,
-            target=0.0,
+            measurement=imu_feedback.total_yaw,
+            target=self.target_yaw,
         )
 
         # 整体输出，Roll/Yaw/腿同步作为差模叠加。
@@ -258,8 +258,8 @@ class RobotController:
             "right_force": right_force,
             "left_virtual_hip_torque": 0.5 * common_hip_torque + leg_sync_torque,
             "right_virtual_hip_torque": 0.5 * common_hip_torque - leg_sync_torque,
-            "left_wheel_torque": 0.5 * common_wheel_torque - yaw_torque,
-            "right_wheel_torque": 0.5 * common_wheel_torque + yaw_torque,
+            "left_wheel_torque": 0.5 * common_wheel_torque + yaw_torque,
+            "right_wheel_torque": 0.5 * common_wheel_torque - yaw_torque,
         }
 
     def map_to_motors(self, virtual_command):
