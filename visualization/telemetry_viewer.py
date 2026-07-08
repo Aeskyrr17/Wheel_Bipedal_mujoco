@@ -60,6 +60,10 @@ class TelemetryViewer:
                 "total_yaw": float(imu_feedback.total_yaw),
             },
             "state": [0.0] * 6,
+            "reference": {
+                "target_position": 0.0,
+                "target_velocity": 0.0,
+            },
             "torque": {
                 "tau_w_total": 0.0,
                 "tau_l_total": 0.0,
@@ -68,6 +72,8 @@ class TelemetryViewer:
 
         if controller is not None:
             sample["state"] = list(np.asarray(controller.observed_state, dtype=float))
+            sample["reference"]["target_position"] = float(controller.position_reference)
+            sample["reference"]["target_velocity"] = float(controller.target_velocity)
             sample["torque"]["tau_w_total"] = float(controller.last_common_wheel_torque)
             sample["torque"]["tau_l_total"] = float(controller.last_common_hip_torque)
         elif motor_command is not None:
@@ -104,6 +110,9 @@ def _telemetry_process_main(data_queue, history_size, update_interval):
     ]
     imu_names = ["roll", "pitch", "yaw"]
     state_names = ["x", "dx", "theta_l", "dtheta_l", "theta_b", "dtheta_b"]
+    position_state_names = ["x", "dx"]
+    attitude_state_names = ["theta_l", "dtheta_l", "theta_b", "dtheta_b"]
+    reference_names = ["target_position", "target_velocity"]
     torque_names = ["tau_w_total", "tau_l_total"]
 
     time_history = deque(maxlen=history_size)
@@ -111,16 +120,19 @@ def _telemetry_process_main(data_queue, history_size, update_interval):
     velocity_history = _make_history(motor_names, history_size)
     imu_history = _make_history(imu_names, history_size)
     state_history = _make_history(state_names, history_size)
+    reference_history = _make_history(reference_names, history_size)
     torque_history = _make_history(torque_names, history_size)
 
     plt.ion()
-    figure, axes = plt.subplots(4, 1, figsize=(11, 9))
+    figure, axes = plt.subplots(6, 1, figsize=(12, 13))
     figure.canvas.manager.set_window_title("Wheel Biped Telemetry")
 
     position_lines = {}
     velocity_lines = {}
     imu_lines = {}
-    state_lines = {}
+    position_state_lines = {}
+    attitude_state_lines = {}
+    reference_lines = {}
     torque_lines = {}
 
     colors = ["r", "g", "b", "c", "m", "y"]
@@ -138,15 +150,32 @@ def _telemetry_process_main(data_queue, history_size, update_interval):
         line, = axes[2].plot([], [], label=name, color=imu_colors[index])
         imu_lines[name] = line
 
-    for index in range(len(state_names)):
-        name = state_names[index]
+    for index in range(len(position_state_names)):
+        name = position_state_names[index]
         line, = axes[3].plot([], [], label=name, color=colors[index % len(colors)])
-        state_lines[name] = line
+        position_state_lines[name] = line
+
+    for index in range(len(attitude_state_names)):
+        name = attitude_state_names[index]
+        line, = axes[4].plot([], [], label=name, color=colors[index % len(colors)])
+        attitude_state_lines[name] = line
+
+    reference_colors = ["tab:blue", "tab:green"]
+    for index in range(len(reference_names)):
+        name = reference_names[index]
+        line, = axes[3].plot(
+            [],
+            [],
+            linestyle=":",
+            label=name,
+            color=reference_colors[index],
+        )
+        reference_lines[name] = line
 
     torque_colors = ["k", "tab:orange"]
     for index in range(len(torque_names)):
         name = torque_names[index]
-        line, = axes[3].plot(
+        line, = axes[5].plot(
             [],
             [],
             linestyle="--",
@@ -158,7 +187,9 @@ def _telemetry_process_main(data_queue, history_size, update_interval):
     axes[0].set_title("Motor Positions (rad)")
     axes[1].set_title("Motor Velocities (rad/s)")
     axes[2].set_title("IMU Euler Angles (deg)")
-    axes[3].set_title("LQR State and Total Common Torques")
+    axes[3].set_title("LQR Position State and References")
+    axes[4].set_title("LQR Leg/Body Angle State")
+    axes[5].set_title("LQR Total Common Torques")
     for axis in axes:
         axis.grid(True)
         axis.legend(loc="upper right", fontsize="small")
@@ -178,12 +209,14 @@ def _telemetry_process_main(data_queue, history_size, update_interval):
                 motor_names,
                 imu_names,
                 state_names,
+                reference_names,
                 torque_names,
                 time_history,
                 position_history,
                 velocity_history,
                 imu_history,
                 state_history,
+                reference_history,
                 torque_history,
             )
             received += 1
@@ -202,12 +235,15 @@ def _telemetry_process_main(data_queue, history_size, update_interval):
             position_lines,
             velocity_lines,
             imu_lines,
-            state_lines,
+            position_state_lines,
+            attitude_state_lines,
+            reference_lines,
             torque_lines,
             position_history,
             velocity_history,
             imu_history,
             state_history,
+            reference_history,
             torque_history,
         )
         figure.canvas.draw_idle()
@@ -235,12 +271,14 @@ def _append_sample(
     motor_names,
     imu_names,
     state_names,
+    reference_names,
     torque_names,
     time_history,
     position_history,
     velocity_history,
     imu_history,
     state_history,
+    reference_history,
     torque_history,
 ):
     time_history.append(float(sample["time"]))
@@ -255,6 +293,9 @@ def _append_sample(
     for index in range(len(state_names)):
         state_history[state_names[index]].append(float(sample["state"][index]))
 
+    for name in reference_names:
+        reference_history[name].append(float(sample["reference"][name]))
+
     for name in torque_names:
         torque_history[name].append(float(sample["torque"][name]))
 
@@ -265,12 +306,15 @@ def _refresh_plot(
     position_lines,
     velocity_lines,
     imu_lines,
-    state_lines,
+    position_state_lines,
+    attitude_state_lines,
+    reference_lines,
     torque_lines,
     position_history,
     velocity_history,
     imu_history,
     state_history,
+    reference_history,
     torque_history,
 ):
     if len(time_history) < 2:
@@ -283,7 +327,9 @@ def _refresh_plot(
     _update_lines(position_lines, position_history, time_values)
     _update_lines(velocity_lines, velocity_history, time_values)
     _update_lines(imu_lines, imu_history, time_values)
-    _update_lines(state_lines, state_history, time_values)
+    _update_lines(position_state_lines, state_history, time_values)
+    _update_lines(attitude_state_lines, state_history, time_values)
+    _update_lines(reference_lines, reference_history, time_values)
     _update_lines(torque_lines, torque_history, time_values)
 
     for axis in axes:

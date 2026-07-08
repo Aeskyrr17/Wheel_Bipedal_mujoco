@@ -45,6 +45,7 @@ def main():
     telemetry = TelemetryViewer(history_size=300, update_interval=5, enabled=True)
     visualization_count = 0
     visualization_sample_interval = 20
+    last_spin_command = False
 
     with MujocoSimulation(root / "assets" / "mjcf" / "robot.xml") as sim:
         check_timing_consistency(config, sim, root)
@@ -55,6 +56,10 @@ def main():
         while sim.running:
             started = time.perf_counter()
             command = user_input.update(sim.viewer.close)
+            if last_spin_command and not command.spin:
+                imu.reset_total_yaw()
+            last_spin_command = command.spin
+
             if command.paused:
                 sim.viewer.sync()
             else:

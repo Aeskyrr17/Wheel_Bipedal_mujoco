@@ -34,11 +34,13 @@ class PygameInput:
                 elif event.key == pygame.K_RETURN:
                     self.command.ground_detection_enabled = not self.command.ground_detection_enabled
                 elif event.key in (pygame.K_EQUALS, pygame.K_PLUS):
-                    self.command.leg_length = float(np.clip(self.command.leg_length+0.01, 0.10, 0.14))
+                    self.command.leg_length = float(np.clip(self.command.leg_length+0.01, 0.09, 0.17))
                 elif event.key == pygame.K_MINUS:
-                    self.command.leg_length = float(np.clip(self.command.leg_length-0.01, 0.10, 0.14))
+                    self.command.leg_length = float(np.clip(self.command.leg_length-0.01, 0.09, 0.17))
                 elif event.key == pygame.K_r:
                     self.command.yaw_position = 0.0
+                elif event.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
+                    self.command.spin = not self.command.spin
 
         keys = pygame.key.get_pressed()
         self.command.velocity = self.forward_speed if keys[pygame.K_UP] else -self.forward_speed if keys[pygame.K_DOWN] else 0.0
@@ -46,7 +48,6 @@ class PygameInput:
             self.command.yaw_position += self.yaw_target_rate * dt
         elif keys[pygame.K_RIGHT]:
             self.command.yaw_position -= self.yaw_target_rate * dt
-        self.command.spin = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]
         self.command.jump = keys[pygame.K_j]
 
         self.screen.fill((30, 30, 30))

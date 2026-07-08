@@ -33,25 +33,25 @@ LQR 整车共模参数与检查报告
 A/B/K 检查：
   腿长采样点数 = 17
   可控性秩 min/max = 6/6
-  精确 K 与三次拟合 K 最大元素误差 = 0.0024195528
-  精确 K 闭环 max |eig(Ad-BdK)| = 0.997647404
-  拟合 K 闭环 max |eig(Ad-BdKfit)| = 0.997647163
+  精确 K 与三次拟合 K 最大元素误差 = 0.00182341087
+  精确 K 闭环 max |eig(Ad-BdK)| = 0.997973387
+  拟合 K 闭环 max |eig(Ad-BdKfit)| = 0.997973281
 
 逐腿长检查：
-  L=0.09 rank=6 fit_error=0.0024195528 exact_cl=0.997647404 fitted_cl=0.997647163
-  L=0.095 rank=6 fit_error=0.000648437349 exact_cl=0.997615197 fitted_cl=0.99761523
-  L=0.1 rank=6 fit_error=0.00182850698 exact_cl=0.99758477 fitted_cl=0.99758489
-  L=0.105 rank=6 fit_error=0.00178541585 exact_cl=0.997555945 fitted_cl=0.997556058
-  L=0.11 rank=6 fit_error=0.00106164815 exact_cl=0.997528566 fitted_cl=0.997528637
-  L=0.115 rank=6 fit_error=8.61411774e-05 exact_cl=0.997502499 fitted_cl=0.997502522
-  L=0.12 rank=6 fit_error=0.000818704553 exact_cl=0.997477624 fitted_cl=0.99747761
-  L=0.125 rank=6 fit_error=0.00143135799 exact_cl=0.997453838 fitted_cl=0.997453803
-  L=0.13 rank=6 fit_error=0.00162653656 exact_cl=0.99743105 fitted_cl=0.997431007
-  L=0.135 rank=6 fit_error=0.00137138133 exact_cl=0.997409178 fitted_cl=0.99740914
-  L=0.14 rank=6 fit_error=0.000722237844 exact_cl=0.99738815 fitted_cl=0.997388124
-  L=0.145 rank=6 fit_error=0.000178123045 exact_cl=0.997367902 fitted_cl=0.997367891
-  L=0.15 rank=6 fit_error=0.00110296998 exact_cl=0.997348376 fitted_cl=0.997348378
-  L=0.155 rank=6 fit_error=0.00174387159 exact_cl=0.99732952 fitted_cl=0.99732953
-  L=0.16 rank=6 fit_error=0.00171282706 exact_cl=0.997311286 fitted_cl=0.997311299
-  L=0.165 rank=6 fit_error=0.000544342329 exact_cl=0.997293632 fitted_cl=0.997293642
-  L=0.17 rank=6 fit_error=0.00230251243 exact_cl=0.99727652 fitted_cl=0.997276522
+  L=0.09 rank=6 fit_error=0.00182341087 exact_cl=0.997973387 fitted_cl=0.997973281
+  L=0.095 rank=6 fit_error=0.000524783053 exact_cl=0.997950364 fitted_cl=0.997950369
+  L=0.1 rank=6 fit_error=0.00139009583 exact_cl=0.997928619 fitted_cl=0.997928656
+  L=0.105 rank=6 fit_error=0.00132161285 exact_cl=0.99790802 fitted_cl=0.997908056
+  L=0.11 rank=6 fit_error=0.000753911139 exact_cl=0.997888453 fitted_cl=0.99788848
+  L=0.115 rank=6 fit_error=3.26630269e-05 exact_cl=0.99786982 fitted_cl=0.997869837
+  L=0.12 rank=6 fit_error=0.000641033159 exact_cl=0.997852036 fitted_cl=0.997852046
+  L=0.125 rank=6 fit_error=0.00106982821 exact_cl=0.997835023 fitted_cl=0.99783503
+  L=0.13 rank=6 fit_error=0.00118479804 exact_cl=0.997818718 fitted_cl=0.997818721
+  L=0.135 rank=6 fit_error=0.00097309843 exact_cl=0.99780306 fitted_cl=0.99780306
+  L=0.14 rank=6 fit_error=0.000485779072 exact_cl=0.997787998 fitted_cl=0.997787992
+  L=0.145 rank=6 fit_error=0.00016685166 exact_cl=0.997773485 fitted_cl=0.997773472
+  L=0.15 rank=6 fit_error=0.000819225651 exact_cl=0.99775948 fitted_cl=0.99775946
+  L=0.155 rank=6 fit_error=0.00125398263 exact_cl=0.997745945 fitted_cl=0.997745922
+  L=0.16 rank=6 fit_error=0.00120499518 exact_cl=0.997732847 fitted_cl=0.997732828
+  L=0.165 rank=6 fit_error=0.000360016209 exact_cl=0.997720155 fitted_cl=0.997720154
+  L=0.17 rank=6 fit_error=0.0016369813 exact_cl=0.997707841 fitted_cl=0.99770788

@@ -9,6 +9,7 @@ class MujocoImuReader:
     def __init__(self):
         self.total_yaw = 0.0
         self.last_yaw = None
+        self.reset_total_yaw_pending = False
 
     def read_feedback(self, data):
         w, qx, qy, qz = data.sensor("orientation").data
@@ -49,12 +50,18 @@ class MujocoImuReader:
         )
 
     def _update_total_yaw(self, yaw):
-        if self.last_yaw is None:
+        if self.reset_total_yaw_pending:
+            self.total_yaw = 0.0
+            self.reset_total_yaw_pending = False
+        elif self.last_yaw is None:
             self.total_yaw = yaw
         else:
             yaw_delta = self._wrap_angle(yaw - self.last_yaw)
             self.total_yaw += yaw_delta
         self.last_yaw = yaw
+
+    def reset_total_yaw(self):
+        self.reset_total_yaw_pending = True
 
     @staticmethod
     def _wrap_angle(value):

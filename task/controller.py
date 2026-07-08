@@ -28,6 +28,8 @@ class ControllerState:
     DISABLED = "disabled"
     STAND = "stand"
     NORMAL = "normal"
+    SPIN = "spin"
+    JUMP = "jump"
     FAULT = "fault"
 
 
@@ -48,13 +50,14 @@ class RobotController:
         self.right_length_pid = PID(1000, 0.0, 8.0, config.dt, 80.0)
         self.roll_pid = PID(0.2, 0.0, 0.01, config.dt, 0.2)
         self.yaw_pid = PID(0.5, 0.0, 0.01, config.dt, 3)
-        self.phi_sync_pid = PID(5.0, 0.0, 0.01, config.dt, 1000.0)
+        self.yaw_spd_pid = PID(0.5, 0.0, 0.01, config.dt, 10)        # 单位是左右轮差动力矩 N*m。
+        self.phi_sync_pid = PID(10, 0.0, 0.01, config.dt, 1000.0)
 
         # LQR 观测状态：[x, dx, theta_l, dtheta_l, theta_b, dtheta_b]
         self.observed_state = np.zeros(6)
         self.average_leg_length = 0.0
 
-        # 腿部速度估计，当前仍使用数值差分。
+        # 腿部速度估计，用差分
         self.left_leg_length_rate = 0.0
         self.right_leg_length_rate = 0.0
         self.left_phi_rate = 0.0
@@ -64,17 +67,19 @@ class RobotController:
         self.last_left_phi = None
         self.last_right_phi = None
 
-        # 参考量。
+        # 给target
         self.target_velocity = 0.0
         self.target_leg_length = config.stand_leg_length
         self.target_yaw = 0.0
+        self.target_yaw_spd = 0.0
+        self.spin_yaw_spd = 4*math.pi  # rad/s
         self.position_reference = 0.0
         self.position_hold_enabled = False
+        self.spin_active_last = False
 
         # 给 telemetry 用，记录最近一次 LQR 输出。
         self.last_common_wheel_torque = 0.0
         self.last_common_hip_torque = 0.0
-
 
     def update(self, command, motor_feedback, imu_feedback):
         """每个控制周期调用一次，返回机器人统一坐标下的六路电机力矩。"""
@@ -96,8 +101,12 @@ class RobotController:
         if self.state == ControllerState.FAULT:
             return self._zero_command()
 
-        if self.state == ControllerState.STAND or self.state == ControllerState.NORMAL:
-            virtual_command = self.run_control(command, imu_feedback)
+        if (
+            self.state == ControllerState.STAND
+            or self.state == ControllerState.NORMAL
+            or self.state == ControllerState.SPIN
+        ):
+            virtual_command = self.run_normal_control(command, imu_feedback)
             return self.map_to_motors(virtual_command)
 
         self._set_fault("未知控制器状态：" + str(self.state))
@@ -168,12 +177,21 @@ class RobotController:
             imu_feedback.gyro_pitch,
         ]
 
-    def run_control(self, command, imu_feedback):
+    def run_normal_control(self, command, imu_feedback):
         """控制律：LQR 共模 + 腿长/Roll/Yaw/腿角同步差模。"""
         # 1. 更新参考量。
         self.target_leg_length = command.leg_length
         self.target_yaw = command.yaw_position
         self.target_velocity = command.velocity
+
+        spin_active = command.spin or self.state == ControllerState.SPIN
+        self._handle_spin_transition(spin_active)
+
+        if spin_active:
+            self.target_velocity = 0.0
+            self.target_yaw_spd = self.spin_yaw_spd
+        else:
+            self.target_yaw_spd = 0.0
 
         # 前后输入是速度命令， LQR 使用的是位置参考 + 速度参考。
         # 静止时锁住当前位置；运动时生成下一步位置参考 x_ref = x + v_ref * dt。
@@ -182,10 +200,7 @@ class RobotController:
                 self.position_reference = self.observed_state[0]
             self.position_hold_enabled = True
         else:
-            self.position_reference = (
-                self.observed_state[0]
-                + self.target_velocity * self.config.dt
-            )
+            self.position_reference += self.target_velocity * self.config.dt
             self.position_hold_enabled = False
 
         # 腿长控制，Roll
@@ -245,12 +260,19 @@ class RobotController:
             measurement=leg_angle_error,
             target=0.0,
         )
-        # yaw 位置角控制。target_yaw 和 total_yaw 都是连续，单位 rad。
-        # PID 内部误差为 target - measurement，即 target_yaw - total_yaw。
-        yaw_torque = self.yaw_pid.update(
-            measurement=imu_feedback.total_yaw,
-            target=self.target_yaw,
-        )
+        if spin_active:
+            # spin 模式：恒定 yaw 角速度控制，单位 rad/s。
+            yaw_torque = self.yaw_spd_pid.update(
+                measurement=imu_feedback.gyro_yaw,
+                target=self.target_yaw_spd,
+            )
+        else:
+            # 普通模式：yaw 位置角控制。target_yaw 和 total_yaw 都是连续，单位 rad。
+            # PID 内部误差为 target - measurement，即 target_yaw - total_yaw。
+            yaw_torque = self.yaw_pid.update(
+                measurement=imu_feedback.total_yaw,
+                target=self.target_yaw,
+            )
 
         # 整体输出，Roll/Yaw/腿同步作为差模叠加。
         return {
@@ -302,13 +324,14 @@ class RobotController:
             ControllerState.DISABLED,
             ControllerState.STAND,
             ControllerState.NORMAL,
+            ControllerState.SPIN,
+            ControllerState.JUMP,
             ControllerState.FAULT,
         )
         if new_state not in valid_states:
             raise ValueError("未知控制器状态：" + str(new_state))
         if self.state == ControllerState.FAULT and new_state != ControllerState.FAULT:
             return False
-
         self._change_state(new_state)
         return True
 
@@ -331,6 +354,21 @@ class RobotController:
     def _set_fault(self, reason):
         self.fault_reason = str(reason)
         self._change_state(ControllerState.FAULT)
+
+    def _handle_spin_transition(self, spin_active):
+        if spin_active and not self.spin_active_last:
+            self.yaw_spd_pid.reset()
+
+        if self.spin_active_last and not spin_active:
+            # self.odometry.reset()
+            self.observed_state[0] = 0.0
+            self.observed_state[1] = 0.0
+            # self.position_reference = 0.0
+            self.position_hold_enabled = False
+            # self.yaw_spd_pid.reset()
+            self.yaw_pid.reset()
+
+        self.spin_active_last = spin_active
 
     def _differentiate(self, value, previous_value, angle):
         if previous_value is None:

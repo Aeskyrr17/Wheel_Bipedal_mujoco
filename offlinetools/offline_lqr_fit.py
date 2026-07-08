@@ -15,7 +15,7 @@ LEN_STEP = 0.005
 DT = 0.002
 
 # 状态：x, dx, theta_l, dtheta_l, theta_b, dtheta_b
-Q = np.diag([3000, 500, 6000, 1000, 5000, 500])
+Q = np.diag([3000, 10, 6000, 2000, 6000, 500])
 
 # 输入：tau_w, tau_l
 R = np.diag([2.0, 1.0])
