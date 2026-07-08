@@ -13,7 +13,7 @@ class PygameInput:
         self.font = pygame.font.SysFont(None, 26)
         self.command = Command()
         self.last_update_time = time.perf_counter()
-        self.forward_speed = 1.0
+        self.forward_speed = 0.5
         self.yaw_target_rate = 2.0
 
     def update(self, close_callback):
