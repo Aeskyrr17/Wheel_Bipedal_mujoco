@@ -80,3 +80,11 @@ class LQRController:
         self.x_ref, self.dx_ref, self.theta_l_ref, self.dtheta_l_ref, self.theta_b_ref, self.dtheta_b_ref = reference_state
         self.update_K(leg_length)
         return self.update_lqr(self.K)
+    
+    def reset(self):
+        self.x = 0.0
+        self.dx = 0.0
+        self.theta_l = 0.0
+        self.dtheta_l = 0.0
+        self.theta_b = 0.0
+        self.dtheta_b = 0.0

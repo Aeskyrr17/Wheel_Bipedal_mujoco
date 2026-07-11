@@ -100,6 +100,7 @@ class Odometry:
         self.x = 0.0
         self.dx = 0.0
         self.a_z = 0.0
+        self.yaw = 0.0
 
         self.vel_kf = VelFusionKF(dt=self.dt)
 
@@ -107,6 +108,7 @@ class Odometry:
         self.x = 0.0
         self.dx = 0.0
         self.a_z = 0.0
+        self.yaw = 0.0
         self.vel_kf.reset()
 
     def update(
@@ -131,6 +133,7 @@ class Odometry:
         a_world = self._quaternion_product(temp, q_conj)
 
         yaw_rad = float(yaw)
+        self.yaw = yaw_rad
 
         # C++ 写法：
         # sqrt(ax^2+ay^2) * cos(atan2(ay, ax) - yaw)
@@ -153,6 +156,7 @@ class Odometry:
             "x": self.x,
             "v": self.dx,
             "a_z": self.a_z,
+            "yaw": self.yaw,
         }
 
     @staticmethod

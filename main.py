@@ -8,6 +8,7 @@ from hardware.actuators import MujocoMotorInterface
 from hardware.sensors import MujocoImuReader
 from input.pygame_input import PygameInput
 from simulation.mujoco_sim import MujocoSimulation
+from task.cmd_update import CmdUpdater
 from task.controller import ControllerState, RobotController
 from visualization.telemetry_viewer import TelemetryViewer
 
@@ -42,6 +43,7 @@ def main():
     controller = RobotController(config)
     controller.request_state(ControllerState.STAND)
     user_input = PygameInput()
+    cmd_updater = CmdUpdater(config)
     telemetry = TelemetryViewer(history_size=300, update_interval=5, enabled=True)
     visualization_count = 0
     visualization_sample_interval = 20
@@ -55,25 +57,29 @@ def main():
 
         while sim.running:
             started = time.perf_counter()
-            command = user_input.update(sim.viewer.close)
-            if last_spin_command and not command.spin:
+            raw_cmd = user_input.update(sim.viewer.close)
+            motor_feedback = motors.read_feedback(sim.data)
+            imu_feedback = imu.read_feedback(sim.data)
+            chassis_cmd = cmd_updater.update(
+                raw_cmd,
+                controller.odometry,
+            )
+            if last_spin_command and not chassis_cmd.spin:
                 imu.reset_total_yaw()
-            last_spin_command = command.spin
+            last_spin_command = chassis_cmd.spin
 
-            if command.paused:
+            if chassis_cmd.paused:
                 sim.viewer.sync()
             else:
-                motor_feedback = motors.read_feedback(sim.data)
-                imu_feedback = imu.read_feedback(sim.data)
-                motor_command = controller.update(command, motor_feedback, imu_feedback)
-                motors.write_torque(sim.data, motor_command)
+                motor_cmd = controller.update(chassis_cmd, motor_feedback, imu_feedback)
+                motors.write_torque(sim.data, motor_cmd)
                 if visualization_count % visualization_sample_interval == 0:
                     telemetry.add_sample(
                         sim.data.time,
                         motor_feedback,
                         imu_feedback,
                         controller,
-                        motor_command,
+                        motor_cmd,
                     )
                 visualization_count += 1
                 sim.step()

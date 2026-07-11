@@ -3,10 +3,10 @@ from dataclasses import dataclass
 
 @dataclass
 class Command:
-    # 前后输入：速度命令 m/s。controller 内部会用它生成 x 位置参考。
+    # 输入层 raw_cmd：cmd_update 会把它整理成 ChassisCmd。
     velocity: float = 0.0
-    # 普通转向：yaw 角度目标 rad。spin 模式另走 spin 标志。
-    yaw_position: float = 0.0
+    # 普通转向：yaw 速度目标 rad/s。spin 模式另走 spin 标志。
+    dyaw: float = 0.0
     # 腿长位置目标 m。
     leg_length: float = 0.12
     ground_detection_enabled: bool = False

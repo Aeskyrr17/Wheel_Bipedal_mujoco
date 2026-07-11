@@ -15,10 +15,10 @@ LEN_STEP = 0.005
 DT = 0.002
 
 # 状态：x, dx, theta_l, dtheta_l, theta_b, dtheta_b
-Q = np.diag([3000, 500, 6000, 2000, 6000, 500])
+Q = np.diag([10, 1000, 600, 200, 600, 50])
 
 # 输入：tau_w, tau_l
-R = np.diag([3.0, 1.0])
+R = np.diag([1.5, 1.0])
 
 
 def calculate_leg_parameters(leg_length, fixed_parameters):

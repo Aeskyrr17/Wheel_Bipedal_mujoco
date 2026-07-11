@@ -11,10 +11,10 @@ class PygameInput:
         self.screen = pygame.display.set_mode((420, 220))
         pygame.display.set_caption("Wheel Biped Control - focus here")
         self.font = pygame.font.SysFont(None, 26)
-        self.command = Command()
+        self.cmd = Command()
         self.last_update_time = time.perf_counter()
-        self.forward_speed = 0.5
-        self.yaw_target_rate = 2.0
+        self.forward_speed = 1.0
+        self.yaw_target_rate = 1.0
 
     def update(self, close_callback):
         now = time.perf_counter()
@@ -30,33 +30,32 @@ class PygameInput:
                 close_callback()
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_SPACE:
-                    self.command.paused = not self.command.paused
+                    self.cmd.paused = not self.cmd.paused
                 elif event.key == pygame.K_RETURN:
-                    self.command.ground_detection_enabled = not self.command.ground_detection_enabled
+                    self.cmd.ground_detection_enabled = not self.cmd.ground_detection_enabled
                 elif event.key in (pygame.K_EQUALS, pygame.K_PLUS):
-                    self.command.leg_length = float(np.clip(self.command.leg_length+0.01, 0.09, 0.17))
+                    self.cmd.leg_length = float(np.clip(self.cmd.leg_length+0.01, 0.09, 0.17))
                 elif event.key == pygame.K_MINUS:
-                    self.command.leg_length = float(np.clip(self.command.leg_length-0.01, 0.09, 0.17))
-                elif event.key == pygame.K_r:
-                    self.command.yaw_position = 0.0
+                    self.cmd.leg_length = float(np.clip(self.cmd.leg_length-0.01, 0.09, 0.17))
                 elif event.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
-                    self.command.spin = not self.command.spin
+                    self.cmd.spin = not self.cmd.spin
 
         keys = pygame.key.get_pressed()
-        self.command.velocity = self.forward_speed if keys[pygame.K_UP] else -self.forward_speed if keys[pygame.K_DOWN] else 0.0
+        self.cmd.velocity = self.forward_speed if keys[pygame.K_UP] else -self.forward_speed if keys[pygame.K_DOWN] else 0.0
+        self.cmd.dyaw = 0.0
         if keys[pygame.K_LEFT]:
-            self.command.yaw_position += self.yaw_target_rate * dt
+            self.cmd.dyaw = self.yaw_target_rate
         elif keys[pygame.K_RIGHT]:
-            self.command.yaw_position -= self.yaw_target_rate * dt
-        self.command.jump = keys[pygame.K_j]
+            self.cmd.dyaw = -self.yaw_target_rate
+        self.cmd.jump = keys[pygame.K_j]
 
         self.screen.fill((30, 30, 30))
-        lines = [f"velocity: {self.command.velocity:+.2f} m/s",
-                 f"yaw target: {self.command.yaw_position:+.2f} rad",
-                 f"leg length: {self.command.leg_length:.2f} m",
-                 f"spin: {self.command.spin}  jump: {self.command.jump}",
-                 f"paused: {self.command.paused}"]
+        lines = [f"velocity: {self.cmd.velocity:+.2f} m/s",
+                 f"dyaw target: {self.cmd.dyaw:+.2f} rad/s",
+                 f"leg length: {self.cmd.leg_length:.2f} m",
+                 f"spin: {self.cmd.spin}  jump: {self.cmd.jump}",
+                 f"paused: {self.cmd.paused}"]
         for index, value in enumerate(lines):
             self.screen.blit(self.font.render(value, True, "white"), (20, 16+36*index))
         pygame.display.flip()
-        return self.command
+        return self.cmd

@@ -77,28 +77,28 @@ class MujocoMotorInterface:
         }
         return MotorFeedback(position, velocity)
 
-    def write_torque(self, data, command):
+    def write_torque(self, data, cmd):
         # 逻辑层输出机器人统一坐标下的力矩；本层是唯一 MuJoCo 符号转换边界。
-        raw_command = {
-            "right_phi1": command.right_phi1,
-            "right_phi4": command.right_phi4,
-            "left_phi1": -command.left_phi1,
-            "left_phi4": -command.left_phi4,
-            "right_torque": command.right_wheel,
-            "left_torque": -command.left_wheel,
+        raw_cmd = {
+            "right_phi1": cmd.right_phi1,
+            "right_phi4": cmd.right_phi4,
+            "left_phi1": -cmd.left_phi1,
+            "left_phi4": -cmd.left_phi4,
+            "right_torque": cmd.right_wheel,
+            "left_torque": -cmd.left_wheel,
         }
 
         if self.actuator_ids is None:
             # 兼容旧调用路径；正式 main() 会先 bind_model()。
             data.ctrl[:] = [
-                raw_command["right_phi1"],
-                raw_command["right_phi4"],
-                raw_command["left_phi1"],
-                raw_command["left_phi4"],
-                raw_command["right_torque"],
-                raw_command["left_torque"],
+                raw_cmd["right_phi1"],
+                raw_cmd["right_phi4"],
+                raw_cmd["left_phi1"],
+                raw_cmd["left_phi4"],
+                raw_cmd["right_torque"],
+                raw_cmd["left_torque"],
             ]
             return
 
-        for name, value in raw_command.items():
+        for name, value in raw_cmd.items():
             data.ctrl[self.actuator_ids[name]] = value

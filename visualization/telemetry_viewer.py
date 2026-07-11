@@ -38,7 +38,7 @@ class TelemetryViewer:
         motor_feedback,
         imu_feedback,
         controller=None,
-        motor_command=None,
+        motor_cmd=None,
     ):
         if not self.enabled:
             return
@@ -71,14 +71,14 @@ class TelemetryViewer:
         }
 
         if controller is not None:
-            sample["state"] = list(np.asarray(controller.observed_state, dtype=float))
-            sample["reference"]["target_position"] = float(controller.position_reference)
-            sample["reference"]["target_velocity"] = float(controller.target_velocity)
+            sample["state"] = list(np.asarray(controller.observedX, dtype=float))
+            sample["reference"]["target_position"] = float(controller.refX[0])
+            sample["reference"]["target_velocity"] = float(controller.refX[1])
             sample["torque"]["tau_w_total"] = float(controller.last_common_wheel_torque)
             sample["torque"]["tau_l_total"] = float(controller.last_common_hip_torque)
-        elif motor_command is not None:
+        elif motor_cmd is not None:
             sample["torque"]["tau_w_total"] = float(
-                motor_command.left_wheel + motor_command.right_wheel
+                motor_cmd.left_wheel + motor_cmd.right_wheel
             )
 
         try:
