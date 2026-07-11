@@ -17,7 +17,7 @@ class RobotConfig:
     min_leg_length: float = 0.10
     max_leg_length: float = 0.17
     stand_leg_length: float = 0.209
-    wheel_torque_limit: float = 1.5
+    wheel_torque_limit: float = 5.0
     hip_torque_limit: float = 1.8
     body_mass: float = 2.491
     wheel_mass: float = 0.6

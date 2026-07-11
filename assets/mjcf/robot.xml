@@ -127,8 +127,8 @@
     <motor joint="joint_left_phi1"  name="left_phi1"  ctrlrange="-6.0 6.0" />
     <motor joint="joint_left_phi4"  name="left_phi4"  ctrlrange="-6.0 6.0" />
 
-    <motor joint="right_wheel_torque"  name="right_torque"  ctrlrange="-2.0 2.0" />
-    <motor joint="left_wheel_torque"  name="left_torque"  ctrlrange="-2.0 2.0" />
+    <motor joint="right_wheel_torque"  name="right_torque"  ctrlrange="-5.0 5.0" />
+    <motor joint="left_wheel_torque"  name="left_torque"  ctrlrange="-5.0 5.0" />
 
 
   </actuator>
