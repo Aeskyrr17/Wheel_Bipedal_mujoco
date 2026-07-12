@@ -25,6 +25,7 @@ class PygameInput:
         if dt > 0.05:
             dt = 0.05
 
+        self.cmd.jump = False
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 close_callback()
@@ -39,6 +40,8 @@ class PygameInput:
                     self.cmd.leg_length = float(np.clip(self.cmd.leg_length-0.01, 0.09, 0.17))
                 elif event.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
                     self.cmd.spin = not self.cmd.spin
+                elif event.key == pygame.K_j:
+                    self.cmd.jump = True
 
         keys = pygame.key.get_pressed()
         self.cmd.velocity = self.forward_speed if keys[pygame.K_UP] else -self.forward_speed if keys[pygame.K_DOWN] else 0.0
@@ -47,8 +50,6 @@ class PygameInput:
             self.cmd.dyaw = self.yaw_target_rate
         elif keys[pygame.K_RIGHT]:
             self.cmd.dyaw = -self.yaw_target_rate
-        self.cmd.jump = keys[pygame.K_j]
-
         self.screen.fill((30, 30, 30))
         lines = [f"velocity: {self.cmd.velocity:+.2f} m/s",
                  f"dyaw target: {self.cmd.dyaw:+.2f} rad/s",
